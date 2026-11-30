@@ -15,7 +15,7 @@ h2{margin:0;font-size:18px;color:var(--accent-ink)}
 .kv dt{color:var(--muted)}.kv dd{margin:0;font-weight:500;overflow-wrap:anywhere}
 .decl{margin:0;padding:10px 12px;background:var(--accent-soft);border-radius:6px;color:var(--accent-ink);font-size:13px}
 label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted)}
-input.txt{background:var(--surface);border:1px solid var(--line);border-radius:5px;padding:10px;font-size:16px;color:var(--ink);width:100%}
+input.txt,select.txt{background:var(--surface);border:1px solid var(--line);border-radius:5px;padding:10px;font-size:16px;color:var(--ink);width:100%}
 .sigwrap{position:relative;border:1.5px dashed var(--line);border-radius:8px;background:#fff;overflow:hidden}
 .sigwrap canvas{display:block;width:100%;height:auto;touch-action:none;cursor:crosshair}
 .hint{position:absolute;left:0;right:0;bottom:8px;text-align:center;font-size:12px;color:#7A8794;pointer-events:none}
@@ -52,19 +52,20 @@ function decode(h) {
   } catch (e) { return null; }
 }
 const d = decode((location.hash || "").slice(1));
-const kv = (d) => `<dl class="kv"><dt>Material</dt><dd>${esc(d.m)} <span class="note">(${esc(d.c)})</span></dd><dt>Quantidade</dt><dd>${esc(d.q)} ${esc(d.u || "")}</dd>${d.l ? `<dt>Destino</dt><dd>${esc(d.l)}</dd>` : ""}${d.t ? `<dt>Tarefa</dt><dd>${esc(d.t)}</dd>` : ""}</dl>`;
+const dev = d && d.k === "d";
+const kv = (d) => `<dl class="kv"><dt>${dev ? "Material a devolver" : "Material"}</dt><dd>${esc(d.m)} <span class="note">(${esc(d.c)})</span></dd><dt>Quantidade</dt><dd>${esc(d.q)} ${esc(d.u || "")}</dd>${d.l ? `<dt>Destino</dt><dd>${esc(d.l)}</dd>` : ""}${d.t ? `<dt>Tarefa</dt><dd>${esc(d.t)}</dd>` : ""}</dl>`;
 function done(rec) {
-  A.innerHTML = `<div class="card"><div class="ok">Retirada confirmada</div>${kv(d)}<dl class="kv"><dt>Colaborador</dt><dd>${esc(rec.nome)}</dd><dt>Data e hora</dt><dd>${esc(fdt(rec.ts))}</dd></dl>${rec.sig ? `<img class="sigimg" alt="Sua assinatura" src="${rec.sig}">` : ""}<p class="note">Pronto, você pode fechar esta página.</p></div>`;
+  A.innerHTML = `<div class="card"><div class="ok">${dev ? "Devolução confirmada" : "Retirada confirmada"}</div>${kv(d)}<dl class="kv"><dt>Colaborador</dt><dd>${esc(rec.nome)}</dd><dt>Data e hora</dt><dd>${esc(fdt(rec.ts))}</dd></dl>${rec.sig ? `<img class="sigimg" alt="Sua assinatura" src="${rec.sig}">` : ""}<p class="note">Pronto, você pode fechar esta página.</p></div>`;
 }
-function already() { A.innerHTML = '<div class="card"><h2>Retirada já confirmada</h2><p>Esta retirada já foi assinada. Se precisar de outra, peça um novo link à administração.</p></div>'; }
+function already() { A.innerHTML = '<div class="card"><h2>Já confirmada</h2><p>Este link já foi assinado. Se precisar de outro, peça um novo link à administração.</p></div>'; }
 let prev = null; try { prev = JSON.parse(localStorage.getItem("ret-" + (d && d.i)) || "null"); } catch (e) {}
 if (!d) { A.innerHTML = '<div class="card"><h2>Link inválido</h2><p>Peça um novo link à administração.</p></div>'; }
 else if (prev) { done(prev); }
 else {
-  A.innerHTML = `<div class="card"><h2>Retirada de material</h2>${kv(d)}<p class="decl">Declaro que retirei do estoque da FMR Soluções o material acima, na quantidade informada.</p>
-  <label>Seu nome completo<input class="txt" id="n" type="text" autocomplete="name" value="${esc(d.p || "")}"></label>
+  A.innerHTML = `<div class="card"><h2>${dev ? "Devolução de material" : "Retirada de material"}</h2>${kv(d)}<p class="decl">${dev ? "Declaro que devolvi ao estoque da FMR Soluções o material acima, na quantidade informada." : "Declaro que retirei do estoque da FMR Soluções o material acima, na quantidade informada."}</p>
+  <label>Seu nome completo<input class="txt" id="n" type="text" autocomplete="name" value="${esc(d.p || "")}"></label>${dev ? '<label>Estado do material<select class="txt" id="st"><option>Em bom estado</option><option>Danificado</option></select></label>' : ""}
   <div><div class="note" style="margin-bottom:4px">Assine no quadro abaixo</div><div class="sigwrap" id="sw"><canvas id="sig" width="640" height="240"></canvas><span class="hint">Assine aqui com o dedo ou o mouse</span></div></div>
-  <div class="err" id="e"></div><div class="row"><button id="clr" type="button">Limpar</button><button class="pri" id="ok" type="button" disabled>Confirmar retirada</button></div></div>`;
+  <div class="err" id="e"></div><div class="row"><button id="clr" type="button">Limpar</button><button class="pri" id="ok" type="button" disabled>${dev ? "Confirmar devolução" : "Confirmar retirada"}</button></div></div>`;
   const c = $("#sig"), ctx = c.getContext("2d"), ok = $("#ok"), nm = $("#n"), sw = $("#sw");
   let drawing = false, has = false, last = null;
   const upd = () => { ok.disabled = !(has && nm.value.trim()); sw.classList.toggle("has", has); };
@@ -78,10 +79,11 @@ else {
     const nome = nm.value.trim(); if (!nome || !has) return;
     ok.disabled = true; ok.textContent = "Enviando…"; $("#e").textContent = "";
     const rec = { rid: d.i, item: String(d.c || ""), nome, qtd: Number(d.q), un: String(d.u || ""), colab: String(d.p || ""), cliente: String(d.l || ""), tarefa: String(d.t || ""), sig: c.toDataURL("image/png"), ts: Date.now() };
+    if (dev) { rec.tipo = "devolucao"; rec.estado = $("#st").value; }
     try { await setDoc(doc(db, "assinaturas", d.i), rec); try { localStorage.setItem("ret-" + d.i, JSON.stringify({ nome: rec.nome, ts: rec.ts, sig: rec.sig })); } catch (x) {} done(rec); }
     catch (e) {
       if (e && e.code === "permission-denied") already();
-      else { ok.disabled = false; ok.textContent = "Confirmar retirada"; $("#e").textContent = "Não foi possível enviar. Verifique a internet e tente de novo."; }
+      else { ok.disabled = false; ok.textContent = dev ? "Confirmar devolução" : "Confirmar retirada"; $("#e").textContent = "Não foi possível enviar. Verifique a internet e tente de novo."; }
     }
   };
   clear();
