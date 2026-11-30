@@ -53,31 +53,42 @@ function decode(h) {
   } catch (e) { return null; }
 }
 const d = decode((location.hash || "").slice(1));
-const dev = d && d.k === "d";
-const kv = (d) => `<dl class="kv"><dt>${dev ? "Material a devolver" : "Material"}</dt><dd>${esc(d.m)} <span class="note">(${esc(d.c)})</span></dd><dt>Quantidade</dt><dd>${esc(d.q)} ${esc(d.u || "")}</dd>${d.l ? `<dt>Destino</dt><dd>${esc(d.l)}</dd>` : ""}${d.t ? `<dt>Tarefa</dt><dd>${esc(d.t)}</dd>` : ""}</dl>`;
+const K = d && d.k, dev = K === "d" || K === "r", cau = K === "c", est = dev || cau;
+const kv = (d) => `<dl class="kv"><dt>${dev ? (K === "r" ? "Ferramenta a devolver" : "Material a devolver") : cau ? "Ferramenta" : "Material"}</dt><dd>${esc(d.m)} <span class="note">(${esc(d.c)})</span></dd><dt>Quantidade</dt><dd>${esc(d.x || (d.q + " " + (d.u || "")))}</dd>${d.l ? `<dt>Destino</dt><dd>${esc(d.l)}</dd>` : ""}${d.t ? `<dt>Tarefa</dt><dd>${esc(d.t)}</dd>` : ""}</dl>`;
 function done(rec) {
-  A.innerHTML = `<div class="card"><div class="ok">${dev ? "Devolução confirmada" : "Retirada confirmada"}</div>${kv(d)}<dl class="kv"><dt>Colaborador</dt><dd>${esc(rec.nome)}</dd><dt>Data e hora</dt><dd>${esc(fdt(rec.ts))}</dd></dl>${rec.sig ? `<img class="sigimg" alt="Sua assinatura" src="${rec.sig}">` : ""}<p class="note">Pronto, você pode fechar esta página.</p></div>`;
+  A.innerHTML = `<div class="card"><div class="ok">${K === "d" ? "Devolução confirmada" : K === "r" ? "Devolução da ferramenta confirmada" : cau ? "Recebimento confirmado" : "Retirada confirmada"}</div>${kv(d)}<dl class="kv"><dt>Colaborador</dt><dd>${esc(rec.nome)}</dd><dt>Data e hora</dt><dd>${esc(fdt(rec.ts))}</dd></dl>${rec.sig ? `<img class="sigimg" alt="Sua assinatura" src="${rec.sig}">` : ""}<p class="note">Pronto, você pode fechar esta página.</p></div>`;
 }
 function already() { A.innerHTML = '<div class="card"><h2>Já confirmada</h2><p>Este link já foi assinado. Se precisar de outro, peça um novo link à administração.</p></div>'; }
 let prev = null; try { prev = JSON.parse(localStorage.getItem("ret-" + (d && d.i)) || "null"); } catch (e) {}
 if (!d) { A.innerHTML = '<div class="card"><h2>Link inválido</h2><p>Peça um novo link à administração.</p></div>'; }
 else if (prev) { done(prev); }
 else {
-  A.innerHTML = `<div class="card"><h2>${dev ? "Devolução de material" : "Retirada de material"}</h2>${kv(d)}<p class="decl">${dev ? "Declaro que devolvi ao estoque da FMR Soluções o material acima, na quantidade informada." : "Declaro que retirei do estoque da FMR Soluções o material acima, na quantidade informada."}</p>
-  <label>Seu nome completo<input class="txt" id="n" type="text" autocomplete="name" value="${esc(d.p || "")}"></label>${dev ? '<label>Estado do material<select class="txt" id="st"><option>Em bom estado</option><option>Danificado</option></select></label>' : ""}
-  <div class="foto"><div class="note" style="margin-bottom:4px">${dev ? "Foto do material (obrigatória se estiver danificado)" : "Foto do material (opcional)"}</div><label class="btnl" for="ph" id="phl">Tirar foto</label><input id="ph" type="file" accept="image/*" capture="environment" hidden><div style="margin-top:8px"><img id="pv" class="pv" alt="Foto do material"></div></div>
+  A.innerHTML = `<div class="card"><h2>${K === "d" ? "Devolução de material" : K === "r" ? "Devolução de ferramenta" : cau ? "Cautela de ferramenta" : "Retirada de material"}</h2>${kv(d)}<p class="decl">${K === "d" ? "Declaro que devolvi ao estoque da FMR Soluções o material acima, na quantidade informada." : K === "r" ? "Declaro que devolvi à FMR Soluções a ferramenta acima, na quantidade informada." : cau ? "Declaro que recebi da FMR Soluções, em cautela, a ferramenta acima, na quantidade informada, e me comprometo a zelar por ela e a devolvê-la quando solicitado." : "Declaro que retirei do estoque da FMR Soluções o material acima, na quantidade informada."}</p>
+  <label>Seu nome completo<input class="txt" id="n" type="text" autocomplete="name" value="${esc(d.p || "")}"></label>${est ? '<label>Estado do material<select class="txt" id="st"><option>Em bom estado</option><option>Danificado</option></select></label>' : ""}
+  <div class="foto"><div class="note" style="margin-bottom:4px">${est ? "Foto obrigatória: mostre o material" : "Foto obrigatória: mostre o material"}</div><label class="btnl" for="ph" id="phl">Tirar foto</label><input id="ph" type="file" accept="image/*" capture="environment" hidden><div style="margin-top:8px"><img id="pv" class="pv" alt="Foto do material"></div></div>
   <div><div class="note" style="margin-bottom:4px">Assine no quadro abaixo</div><div class="sigwrap" id="sw"><canvas id="sig" width="640" height="240"></canvas><span class="hint">Assine aqui com o dedo ou o mouse</span></div></div>
-  <div class="err" id="e"></div><div class="row"><button id="clr" type="button">Limpar</button><button class="pri" id="ok" type="button" disabled>${dev ? "Confirmar devolução" : "Confirmar retirada"}</button></div></div>`;
+  <div class="err" id="e"></div><div class="row"><button id="clr" type="button">Limpar</button><button class="pri" id="ok" type="button" disabled>${dev ? "Confirmar devolução" : cau ? "Confirmar recebimento" : "Confirmar retirada"}</button></div></div>`;
   const c = $("#sig"), ctx = c.getContext("2d"), ok = $("#ok"), nm = $("#n"), sw = $("#sw");
   let drawing = false, has = false, last = null;
-  const upd = () => { ok.disabled = !(has && nm.value.trim()); sw.classList.toggle("has", has); };
+  let foto = "";
+  const upd = () => { ok.disabled = !(has && nm.value.trim() && foto); sw.classList.toggle("has", has); };
   const clear = () => { ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, c.width, c.height); ctx.strokeStyle = "#111"; ctx.lineWidth = 3.2; ctx.lineCap = "round"; ctx.lineJoin = "round"; has = false; upd(); };
   const pt = (e) => { const b = c.getBoundingClientRect(); return { x: (e.clientX - b.left) * c.width / b.width, y: (e.clientY - b.top) * c.height / b.height }; };
   c.addEventListener("pointerdown", (e) => { e.preventDefault(); try { c.setPointerCapture(e.pointerId); } catch (x) {} drawing = true; last = pt(e); ctx.beginPath(); ctx.moveTo(last.x, last.y); ctx.lineTo(last.x + 0.1, last.y); ctx.stroke(); has = true; upd(); });
   c.addEventListener("pointermove", (e) => { if (!drawing) return; e.preventDefault(); const p = pt(e); ctx.beginPath(); ctx.moveTo(last.x, last.y); ctx.lineTo(p.x, p.y); ctx.stroke(); last = p; });
   ["pointerup", "pointercancel"].forEach((n) => c.addEventListener(n, () => { drawing = false; }));
   nm.addEventListener("input", upd); $("#clr").onclick = clear;
-  let foto = "";
+  function checkFoto(cv) {
+    const w = 96, h = Math.max(1, Math.round(96 * cv.height / cv.width)), t = document.createElement("canvas"); t.width = w; t.height = h;
+    const x = t.getContext("2d"); x.drawImage(cv, 0, 0, w, h); const d = x.getImageData(0, 0, w, h).data, L = new Float32Array(w * h);
+    let m = 0; for (let i = 0; i < w * h; i++) { L[i] = 0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2]; m += L[i]; } m /= w * h;
+    let v = 0, g = 0, n = 0; for (let i = 0; i < w * h; i++) v += (L[i] - m) * (L[i] - m); v = Math.sqrt(v / (w * h));
+    for (let yy = 0; yy < h - 1; yy++) for (let xx = 0; xx < w - 1; xx++) { const i = yy * w + xx; g += Math.abs(L[i] - L[i + 1]) + Math.abs(L[i] - L[i + w]); n += 2; } g /= n;
+    if (m < 40) return "A foto está escura demais. Acenda a luz, mostre o material e tire outra foto.";
+    if (m > 235) return "A foto está clara demais. Tire outra foto mostrando o material.";
+    if (v < 16 || g < 1.6) return "Não consegui identificar nenhum material na foto (imagem lisa, sem foco ou sem elementos). Aproxime o material, foque bem e tire outra foto.";
+    return "";
+  }
   $("#ph").addEventListener("change", (ev) => {
     const f = ev.target.files && ev.target.files[0]; if (!f) return;
     const fr = new FileReader();
@@ -85,21 +96,23 @@ else {
       const s = Math.min(1, 1024 / Math.max(im.width, im.height)), cv = document.createElement("canvas");
       cv.width = Math.round(im.width * s); cv.height = Math.round(im.height * s);
       cv.getContext("2d").drawImage(im, 0, 0, cv.width, cv.height);
-      foto = cv.toDataURL("image/jpeg", 0.7); const pv = $("#pv"); pv.src = foto; pv.style.display = "block"; $("#phl").textContent = "Trocar foto"; $("#e").textContent = "";
+      const bad = checkFoto(cv), pv = $("#pv");
+      if (bad) { foto = ""; pv.style.display = "none"; $("#phl").textContent = "Tirar outra foto"; $("#e").textContent = bad; upd(); return; }
+      foto = cv.toDataURL("image/jpeg", 0.7); pv.src = foto; pv.style.display = "block"; $("#phl").textContent = "Trocar foto"; $("#e").textContent = ""; upd();
     }; im.src = fr.result; };
     fr.readAsDataURL(f);
   });
   ok.onclick = async () => {
     const nome = nm.value.trim(); if (!nome || !has) return;
-    if (dev && $("#st").value === "Danificado" && !foto) { $("#e").textContent = "Tire uma foto do material danificado."; return; }
+    if (!foto) { $("#e").textContent = "Tire a foto do material para confirmar."; return; }
     ok.disabled = true; ok.textContent = "Enviando…"; $("#e").textContent = "";
     const rec = { rid: d.i, item: String(d.c || ""), nome, qtd: Number(d.q), un: String(d.u || ""), colab: String(d.p || ""), cliente: String(d.l || ""), tarefa: String(d.t || ""), sig: c.toDataURL("image/png"), ts: Date.now() };
-    if (dev) { rec.tipo = "devolucao"; rec.estado = $("#st").value; }
-    if (foto) rec.foto = foto;
+    if (est) { rec.tipo = K === "d" ? "devolucao" : K === "r" ? "retorno" : "cautela"; rec.estado = $("#st").value; }
+    rec.foto = foto;
     try { await setDoc(doc(db, "assinaturas", d.i), rec); try { localStorage.setItem("ret-" + d.i, JSON.stringify({ nome: rec.nome, ts: rec.ts, sig: rec.sig })); } catch (x) {} done(rec); }
     catch (e) {
       if (e && e.code === "permission-denied") already();
-      else { ok.disabled = false; ok.textContent = dev ? "Confirmar devolução" : "Confirmar retirada"; $("#e").textContent = "Não foi possível enviar. Verifique a internet e tente de novo."; }
+      else { ok.disabled = false; ok.textContent = dev ? "Confirmar devolução" : cau ? "Confirmar recebimento" : "Confirmar retirada"; $("#e").textContent = "Não foi possível enviar. Verifique a internet e tente de novo."; }
     }
   };
   clear();
