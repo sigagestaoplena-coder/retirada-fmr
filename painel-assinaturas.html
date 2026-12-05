@@ -131,7 +131,7 @@ const unb64 = (s) => { const bin = atob(s), u = new Uint8Array(bin.length); for 
 const linkOf = (id) => new URL("arquivo.html", location.href).href + "#" + id;
 const today = () => { const d = new Date(), p = (n) => String(n).padStart(2, "0"); return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()); };
 const prevMonth = () => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 1); return { m: d.getMonth(), y: d.getFullYear() }; };
-{ const p = prevMonth(); st.comp = p.m; st.ano = p.y; st.data = today(); }
+{ const p = prevMonth(); st.comp = p.m; st.ano = p.y; st.data = ""; }
 async function onFile(f) {
   err = ""; links = []; st.file = null; st.pages = null;
   if (!f) return draw();
@@ -142,7 +142,7 @@ async function onFile(f) {
 }
 async function save(o) {
   const pdf = b64(o.bytes); if (pdf.length > 950000) throw new Error("O arquivo é grande demais (limite de cerca de 700 KB).");
-  const id = newId(); await setDoc(doc(db, "arquivos", id), { nome: o.nome, titulo: o.titulo, pdf, marks: o.marks, ts: Date.now() }); return id;
+  const id = newId(); await setDoc(doc(db, "arquivos", id), { nome: o.nome, titulo: o.titulo, pdf, marks: o.marks, data: o.data || "", ts: Date.now() }); return id;
 }
 async function generate() {
   err = ""; links = []; const T = st.tipo, e = EMP[st.emp];
@@ -155,11 +155,12 @@ async function generate() {
     if (T === "recibo") {
       const v = parseMoney(document.querySelector("#rv").value);
       if (!(v > 0)) { err = "Informe o valor do salário (ex.: 2017,30)."; return draw(); }
-      if (!st.data) { err = "Informe a data do recibo."; return draw(); }
+      if (!st.data) { err = "Escolha a data do recibo (a data do pagamento)."; return draw(); }
       busy = "Gerando…"; draw(); const comp = MESES[st.comp] + " de " + st.ano, r = await reciboPdf(e, comp, v, st.data);
       const id = await save({ nome: e.nome, titulo: "Recibo de Pagamento de Salário – " + comp, bytes: r.bytes, marks: r.marks }); links = [{ nome: e.nome, url: linkOf(id) }]; busy = ""; return draw();
     }
     if (!st.file) { err = "Escolha o arquivo PDF."; return draw(); }
+    if (T === "contra" && !st.data) { err = "Escolha a data do contracheque (a data do pagamento)."; return draw(); }
     const first = norm(e.nome).split(" ")[0], last = norm(e.nome).split(" ").slice(-1)[0], has = (p) => norm(p.t).indexOf(first) >= 0 && norm(p.t).indexOf(last) >= 0;
     busy = "Gerando…"; draw();
     const src = await PDFLib.PDFDocument.load(st.file), total = src.getPageCount();
@@ -171,7 +172,7 @@ async function generate() {
       if (cand) marks = [{ k: "sig", p: 0, x: Math.max(20, Math.round(cand.x - 41)), y: Math.round(cand.b - 31), w: 168, h: 19 }];
     }
     if (T === "contra" && total > 1) { const d = await PDFLib.PDFDocument.create(), [p] = await d.copyPages(src, [idx]); d.addPage(p); bytes = await d.save(); }
-    const id = await save({ nome: e.nome, titulo: titleOf(T, st.pages[idx].t), bytes, marks }); links = [{ nome: e.nome, url: linkOf(id) }]; busy = ""; draw();
+    const id = await save({ nome: e.nome, titulo: titleOf(T, st.pages[idx].t), bytes, marks, data: T === "contra" ? st.data : "" }); links = [{ nome: e.nome, url: linkOf(id) }]; busy = ""; draw();
   } catch (x) { busy = ""; err = "Erro ao gerar: " + (x && x.message ? x.message : x); draw(); }
 }
 // ---------- PDF assinado ----------
@@ -180,14 +181,14 @@ async function stamp(r, s) {
   const clean = (t) => String(t || "").replace(/[^\x20-\x7E -ÿ]/g, "?");
   if (s) {
     const img = await pdf.embedPng(s.sig), d = new Date(s.ts), p2 = (n) => String(n).padStart(2, "0");
-    const dstr = p2(d.getDate()) + "/" + p2(d.getMonth() + 1) + "/" + d.getFullYear();
+    const sdate = p2(d.getDate()) + "/" + p2(d.getMonth() + 1) + "/" + d.getFullYear(), dstr = r.data ? r.data.split("-").reverse().join("/") : sdate;
     (r.marks || []).forEach((m) => {
       const pg = pages[m.p]; if (!pg) return; const H = pg.getHeight();
       if (m.k === "sig") { const sc = Math.min(m.w / img.width, m.h / img.height), w = img.width * sc, h = img.height * sc;
         pg.drawImage(img, { x: m.x + (m.w - w) / 2, y: H - (m.y + m.h) + (m.h - h) / 2, width: w, height: h }); }
       else { pg.drawRectangle({ x: m.x - 1, y: H - m.y - 2, width: 62, height: 10.5, color: PDFLib.rgb(1, 1, 1) }); pg.drawText(dstr, { x: m.x + 2, y: H - m.y, size: 8, font, color: PDFLib.rgb(0.05, 0.1, 0.25) }); }
     });
-    const hora = dstr + " " + p2(d.getHours()) + ":" + p2(d.getMinutes());
+    const hora = sdate + " " + p2(d.getHours()) + ":" + p2(d.getMinutes());
     const l1 = clean((s.status === "diverge" ? "Assinado eletronicamente COM RESSALVA por " : "Assinado eletronicamente por ") + r.nome + " em " + hora + " - FMR Solucoes Ltda");
     pages.forEach((pg) => {
       pg.drawText(l1, { x: 28, y: 9, size: 6.5, font, color: PDFLib.rgb(0.35, 0.4, 0.45) });
@@ -209,9 +210,10 @@ function config() {
   if (T === "recibo") return empSel + `<div class="row" style="align-items:flex-end;gap:10px"><label style="flex:2;min-width:150px">Competência (mês)<select class="txt" id="rm">${MESES.map((m, i) => `<option value="${i}"${i === st.comp ? " selected" : ""}>${m[0].toUpperCase() + m.slice(1)}</option>`).join("")}</select></label>
     <label style="flex:1;min-width:90px">Ano<input class="txt" id="ra" type="number" min="2020" max="2100" value="${st.ano}"></label>
     <label style="flex:2;min-width:140px">Valor do salário (R$)<input class="txt" id="rv" inputmode="decimal" placeholder="Ex.: 2017,30" value="${esc(st.valor)}"></label>
-    <label style="flex:2;min-width:150px">Data do recibo<input class="txt" id="rd" type="date" value="${esc(st.data)}"></label></div>`;
+    <label style="flex:2;min-width:150px">Data do recibo (data do pagamento)<input class="txt" id="rd" type="date" value="${esc(st.data)}"></label></div>`;
   if (T === "jp") return `<label>Nome do colaborador (opcional)<input class="txt" id="jn" placeholder="Se preencher, o nome já vem no formulário"></label><p class="note">O colaborador preenche o formulário e assina. Depois você gera o PDF em <a href="documentos.html">Justificativas assinadas →</a></p>`;
-  return empSel + `<label>Arquivo PDF<input class="txt" type="file" id="f" accept="application/pdf,.pdf"></label>${st.pages ? `<p class="note">Arquivo carregado (${st.pages.length} página${st.pages.length > 1 ? "s" : ""}).</p>` : ""}`;
+  const dtc = T === "contra" ? `<label>Data do contracheque (data do pagamento)<input class="txt" id="rd" type="date" value="${esc(st.data)}"></label>` : "";
+  return empSel + dtc + `<label>Arquivo PDF<input class="txt" type="file" id="f" accept="application/pdf,.pdf"></label>${st.pages ? `<p class="note">Arquivo carregado (${st.pages.length} página${st.pages.length > 1 ? "s" : ""}).</p>` : ""}`;
 }
 function draw() {
   if (!user) return;
@@ -225,10 +227,11 @@ function draw() {
     const sit = !s ? '<span class="pill w">Aguardando assinatura</span>' : s.status === "diverge" ? `<span class="pill r">Com ressalva</span> <div class="note">${esc(fdt(s.ts))}<br>“${esc(s.obs)}”</div>` : `<span class="pill o">Assinado</span> <div class="note">${esc(fdt(s.ts))}</div>`;
     return `<tr><td>${esc(fdt(r.ts))}</td><td>${esc(r.titulo)}</td><td>${esc(r.nome)}</td><td>${sit}</td><td style="white-space:nowrap"><button class="sm" data-l="${r.id}">Copiar link</button> <button class="sm pri" data-d="${r.id}">${s ? "Baixar PDF assinado" : "Baixar original"}</button> <button class="sm" data-x="${r.id}">Excluir</button></td></tr>`; }).join("") : '<tr><td colspan="5" class="note">Nenhum documento enviado ainda.</td></tr>'}</tbody></table></div>`;
   document.querySelector("#out").onclick = () => signOut(auth);
-  document.querySelector("#tp").onchange = (e) => { st.tipo = e.target.value; const l = TIPOS[st.tipo].emps; st.emp = l.length ? l[0] : st.emp; err = ""; links = []; st.file = null; st.pages = null; draw(); };
+  document.querySelector("#tp").onchange = (e) => { st.tipo = e.target.value; const l = TIPOS[st.tipo].emps; st.emp = l.length ? l[0] : st.emp; err = ""; links = []; st.file = null; st.pages = null; st.data = ""; draw(); };
   const ce = document.querySelector("#ce"); if (ce) ce.onchange = (e) => { st.emp = e.target.value; err = ""; links = []; };
   const f = document.querySelector("#f"); if (f) f.onchange = (e) => onFile(e.target.files[0]);
   const rm = document.querySelector("#rm"); if (rm) { rm.onchange = (e) => { st.comp = +e.target.value; }; document.querySelector("#ra").oninput = (e) => { st.ano = +e.target.value; }; document.querySelector("#rv").oninput = (e) => { st.valor = e.target.value; }; document.querySelector("#rd").onchange = (e) => { st.data = e.target.value; }; }
+  const rdc = document.querySelector("#rd"); if (rdc && !rm) rdc.onchange = (e) => { st.data = e.target.value; };
   document.querySelector("#mk").onclick = generate;
   const copy = async (url, btn) => { try { await navigator.clipboard.writeText(url); const t = btn.textContent; btn.textContent = "Copiado!"; setTimeout(() => { btn.textContent = t; }, 1500); } catch (e) { prompt("Copie o link:", url); } };
   A.querySelectorAll("[data-cp]").forEach((b) => b.onclick = () => copy(links[+b.dataset.cp].url, b));
