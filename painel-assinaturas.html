@@ -60,6 +60,7 @@ const TIPOS = {
   recibo: { nome: "Recibo de pagamento de salário (mensal)", emps: ["matheus"] },
   contra: { nome: "Contracheque (arquivo PDF)", emps: ["breno", "rudson"] },
   ponto: { nome: "Cartão de ponto (arquivo PDF)", emps: ["breno", "rudson"] },
+  he: { nome: "Recibo de horas extras (arquivo PDF)", emps: ["breno"] },
   jp: { nome: "Justificativa de ponto (formulário)", emps: [] },
 };
 // Posição (pontos, origem no canto superior esquerdo) da assinatura e da data nos arquivos prontos.
@@ -116,11 +117,12 @@ async function reciboPdf(emp, comp, valor, dataIso) {
 async function analyse(u8) {
   const pdf = await pdfjsLib.getDocument({ data: u8.slice() }).promise, pages = [];
   for (let n = 1; n <= pdf.numPages; n++) { const pg = await pdf.getPage(n), tc = await pg.getTextContent(), H = pg.getViewport({ scale: 1 }).height;
-    pages.push({ t: tc.items.map((i) => i.str).join(" ").replace(/\s+/g, " "), items: tc.items.filter((i) => i.str.trim()).map((i) => ({ s: i.str, x: i.transform[4], b: H - i.transform[5] })) }); }
+    pages.push({ t: tc.items.map((i) => i.str).join(" ").replace(/\s+/g, " "), items: tc.items.filter((i) => i.str.trim()).map((i) => ({ s: i.str, x: i.transform[4], b: H - i.transform[5], w: i.width || 0 })) }); }
   return pages;
 }
 const titleOf = (tipo, t) => {
   if (tipo === "contra") { const c = t.match(/Compet[êe]ncia\s+([A-Za-zçÇ]+ de \d{4})/); return "Recibo de Pagamento" + (c ? " – " + c[1] : ""); }
+  if (tipo === "he") return "Recibo de Horas Extras";
   const c = t.match(/DE (\d\d\/\d\d\/\d{4}) AT[ÉE] (\d\d\/\d\d\/\d{4})/); return "Cartão de Ponto" + (c ? " – " + c[1] + " a " + c[2] : "");
 };
 // ---------- estado e utilidades ----------
@@ -170,6 +172,11 @@ async function generate() {
     if (T === "ponto") { // acha a linha do nome do colaborador no rodapé e põe a assinatura logo acima dela
       const cand = st.pages[idx].items.filter((i) => norm(i.s).indexOf(first) >= 0).sort((a, b) => b.b - a.b)[0];
       if (cand) marks = [{ k: "sig", p: 0, x: Math.max(20, Math.round(cand.x - 41)), y: Math.round(cand.b - 31), w: 168, h: 19 }];
+    }
+    if (T === "he") { // assinatura centralizada sobre a linha do nome do colaborador (última ocorrência do nome na página)
+      const cand = st.pages[idx].items.filter((i) => norm(i.s).indexOf(first) >= 0).sort((a, b) => b.b - a.b)[0];
+      if (!cand) { busy = ""; err = "Não encontrei a linha de assinatura neste PDF."; return draw(); }
+      marks = [{ k: "sig", p: 0, x: Math.max(20, Math.round(cand.x + cand.w / 2 - 100)), y: Math.round(cand.b - 58), w: 200, h: 42 }];
     }
     if (T === "contra" && total > 1) { const d = await PDFLib.PDFDocument.create(), [p] = await d.copyPages(src, [idx]); d.addPage(p); bytes = await d.save(); }
     const id = await save({ nome: e.nome, titulo: titleOf(T, st.pages[idx].t), bytes, marks, data: T === "contra" ? st.data : "" }); links = [{ nome: e.nome, url: linkOf(id) }]; busy = ""; draw();
