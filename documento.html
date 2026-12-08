@@ -70,14 +70,17 @@ else {
   else form();
 }
 function form() {
-  A.innerHTML = `<div class="card"><h2>Justificativa de ponto</h2><p class="note">Preencha os campos abaixo e assine no final. Depois de enviar, o documento vai direto para a administração.</p>
+  const pre = [d0.r ? "<b>Consta no ponto:</b> " + esc(d0.r) : "", d0.h ? "<b>Falta / alterar:</b> " + esc(d0.h) : ""].filter(Boolean).join("<br>");
+  const hr0 = [d0.r ? "Consta: " + d0.r : "", d0.h ? "Falta: " + d0.h : ""].filter(Boolean).join(". ");
+  const k0 = Array.isArray(d0.k) ? d0.k : [], dt0 = /^\d{4}-\d{2}-\d{2}$/.test(d0.d || "") ? d0.d : "";
+  A.innerHTML = `<div class="card"><h2>Justificativa de ponto</h2><p class="note">Confira os dados abaixo, escreva a justificativa e assine no final. Depois de enviar, o documento vai direto para a administração.</p>${pre ? `<p class="note" style="background:#eef6fd;border-radius:10px;padding:10px">${pre}</p>` : ""}
   <label>Nome completo<input class="txt" id="nm" type="text" autocomplete="name" value="${esc(d0.n || "")}"></label>
   <label>Cargo / função<input class="txt" id="cg" type="text"></label>
   <label>Setor<input class="txt" id="st" type="text"></label>
   <label>Matrícula (se tiver)<input class="txt" id="mt" type="text"></label>
-  <label>Data da ocorrência<input class="txt" id="dt" type="date"></label>
-  <label>Horário (o que faltou registrar)<input class="txt" id="hr" type="text" placeholder="Ex.: saída às 18h00 / almoço das 12h às 13h"></label>
-  <fieldset><legend>Tipo de ocorrência</legend>${TIPOS.map((t, i) => `<label class="chk"><input type="checkbox" class="tp" value="${i}"> ${esc(t)}</label>`).join("")}<label class="chk"><input type="checkbox" id="ou"> Outro:</label><input class="txt" id="outx" type="text" placeholder="Descreva" hidden></fieldset>
+  <label>Data da ocorrência<input class="txt" id="dt" type="date" value="${dt0}"></label>
+  <label>Horário (o que faltou registrar)<input class="txt" id="hr" type="text" value="${esc(hr0)}" placeholder="Ex.: saída às 18h00 / almoço das 12h às 13h"></label>
+  <fieldset><legend>Tipo de ocorrência</legend>${TIPOS.map((t, i) => `<label class="chk"><input type="checkbox" class="tp" value="${i}"${k0.indexOf(i) >= 0 ? " checked" : ""}> ${esc(t)}</label>`).join("")}<label class="chk"><input type="checkbox" id="ou"> Outro:</label><input class="txt" id="outx" type="text" placeholder="Descreva" hidden></fieldset>
   <label>Justificativa: explique o que aconteceu<textarea class="txt" id="ju" placeholder="Ex.: Meu celular descarregou na hora de bater o ponto…"></textarea></label>
   <fieldset><legend>Documentação comprobatória</legend>${DOCS.map((t, i) => `<label class="chk"><input type="radio" name="dc" class="dc" value="${i}"${i === 2 ? " checked" : ""}> ${esc(t)}</label>`).join("")}</fieldset>
   <p class="decl">Declaro que as informações acima são verdadeiras.</p>

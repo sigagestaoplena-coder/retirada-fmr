@@ -150,7 +150,9 @@ async function generate() {
   err = ""; links = []; const T = st.tipo, e = EMP[st.emp];
   try {
     if (T === "jp") {
-      const n = (document.querySelector("#jn").value || "").trim(), id = newId().slice(0, 11), p = { i: id, t: "jp" }; if (n) p.n = n;
+      const g = (k) => (document.querySelector("#" + k).value || "").trim(), n = g("jn"), id = newId().slice(0, 11), p = { i: id, t: "jp" }; if (n) p.n = n;
+      const kk = [...document.querySelectorAll(".jk:checked")].map((x) => +x.value); st.jp = { n, d: g("jd"), r: g("jr"), h: g("jh"), k: kk };
+      if (st.jp.d) p.d = st.jp.d; if (st.jp.r) p.r = st.jp.r; if (st.jp.h) p.h = st.jp.h; if (kk.length) p.k = kk;
       const b = btoa(unescape(encodeURIComponent(JSON.stringify(p)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
       links = [{ nome: n || "Justificativa de ponto", url: new URL("documento.html", location.href).href + "#" + b }]; return draw();
     }
@@ -218,7 +220,13 @@ function config() {
     <label style="flex:1;min-width:90px">Ano<input class="txt" id="ra" type="number" min="2020" max="2100" value="${st.ano}"></label>
     <label style="flex:2;min-width:140px">Valor do salário (R$)<input class="txt" id="rv" inputmode="decimal" placeholder="Ex.: 2017,30" value="${esc(st.valor)}"></label>
     <label style="flex:2;min-width:150px">Data do recibo (data do pagamento)<input class="txt" id="rd" type="date" value="${esc(st.data)}"></label></div>`;
-  if (T === "jp") return `<label>Nome do colaborador (opcional)<input class="txt" id="jn" placeholder="Se preencher, o nome já vem no formulário"></label><p class="note">O colaborador preenche o formulário e assina. Depois você gera o PDF em <a href="documentos.html">Justificativas assinadas →</a></p>`;
+  if (T === "jp") { const j = st.jp || { n: "", d: "", r: "", h: "", k: [] }, JT = ["Atraso / Entrada tardia", "Saída antecipada", "Ausência total", "Esquecimento de registro", "Trabalho externo / Home office"];
+    return `<label>Nome do colaborador (opcional)<input class="txt" id="jn" placeholder="Se preencher, o nome já vem no formulário" value="${esc(j.n)}"></label>
+    <label>Data da ocorrência (opcional)<input class="txt" id="jd" type="date" value="${esc(j.d)}"></label>
+    <label>O que consta no ponto (opcional)<input class="txt" id="jr" placeholder="Ex.: entrada 08h00 e saída para almoço 12h00" value="${esc(j.r)}"></label>
+    <label>O que falta ou precisa ser alterado (opcional)<input class="txt" id="jh" placeholder="Ex.: retorno do almoço e saída às 17h" value="${esc(j.h)}"></label>
+    <fieldset><legend>Tipo de ocorrência (opcional)</legend>${JT.map((t, i) => `<label class="chk"><input type="checkbox" class="jk" value="${i}"${(j.k || []).indexOf(i) >= 0 ? " checked" : ""}> ${esc(t)}</label>`).join("")}</fieldset>
+    <p class="note">O que você preencher já vem no formulário do colaborador; ele só confere, escreve a justificativa e assina. Depois você gera o PDF em <a href="documentos.html">Justificativas assinadas →</a></p>`; }
   const dtc = T === "contra" ? `<label>Data do contracheque (data do pagamento)<input class="txt" id="rd" type="date" value="${esc(st.data)}"></label>` : "";
   return empSel + dtc + `<label>Arquivo PDF<input class="txt" type="file" id="f" accept="application/pdf,.pdf"></label>${st.pages ? `<p class="note">Arquivo carregado (${st.pages.length} página${st.pages.length > 1 ? "s" : ""}).</p>` : ""}`;
 }
