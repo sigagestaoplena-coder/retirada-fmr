@@ -151,8 +151,8 @@ async function generate() {
   try {
     if (T === "jp") {
       const g = (k) => (document.querySelector("#" + k).value || "").trim(), n = g("jn"), id = newId().slice(0, 11), p = { i: id, t: "jp" }; if (n) p.n = n;
-      const kk = [...document.querySelectorAll(".jk:checked")].map((x) => +x.value); st.jp = { n, d: g("jd"), r: g("jr"), h: g("jh"), k: kk };
-      if (st.jp.d) p.d = st.jp.d; if (st.jp.r) p.r = st.jp.r; if (st.jp.h) p.h = st.jp.h; if (kk.length) p.k = kk;
+      const kk = [...document.querySelectorAll(".jk:checked")].map((x) => +x.value); st.jp = { n, d: g("jd"), r: g("jr"), h: g("jh"), k: [] };
+      if (st.jp.d) p.d = st.jp.d; if (st.jp.r) p.r = st.jp.r; if (st.jp.h) p.h = st.jp.h;
       const b = btoa(unescape(encodeURIComponent(JSON.stringify(p)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
       links = [{ nome: n || "Justificativa de ponto", url: new URL("documento.html", location.href).href + "#" + b }]; return draw();
     }
@@ -225,7 +225,6 @@ function config() {
     <label>Data da ocorrência (opcional)<input class="txt" id="jd" type="date" value="${esc(j.d)}"></label>
     <label>O que consta no ponto (opcional)<input class="txt" id="jr" placeholder="Ex.: entrada 08h00 e saída para almoço 12h00" value="${esc(j.r)}"></label>
     <label>O que falta ou precisa ser alterado (opcional)<input class="txt" id="jh" placeholder="Ex.: retorno do almoço e saída às 17h" value="${esc(j.h)}"></label>
-    <fieldset><legend>Tipo de ocorrência (opcional)</legend>${JT.map((t, i) => `<label class="chk"><input type="checkbox" class="jk" value="${i}"${(j.k || []).indexOf(i) >= 0 ? " checked" : ""}> ${esc(t)}</label>`).join("")}</fieldset>
     <p class="note">O que você preencher já vem no formulário do colaborador; ele só confere, escreve a justificativa e assina. Depois você gera o PDF em <a href="documentos.html">Justificativas assinadas →</a></p>`; }
   const dtc = T === "contra" ? `<label>Data do contracheque (data do pagamento)<input class="txt" id="rd" type="date" value="${esc(st.data)}"></label>` : "";
   return empSel + dtc + `<label>Arquivo PDF<input class="txt" type="file" id="f" accept="application/pdf,.pdf"></label>${st.pages ? `<p class="note">Arquivo carregado (${st.pages.length} página${st.pages.length > 1 ? "s" : ""}).</p>` : ""}`;
