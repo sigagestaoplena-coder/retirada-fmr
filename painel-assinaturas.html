@@ -150,7 +150,7 @@ async function generate() {
   err = ""; links = []; const T = st.tipo, e = EMP[st.emp];
   try {
     if (T === "jp") {
-      const g = (k) => (document.querySelector("#" + k).value || "").trim(), n = g("jn"), id = newId().slice(0, 11), p = { i: id, t: "jp" }; if (n) p.n = n;
+      const g = (k) => (document.querySelector("#" + k).value || "").trim(), n = g("jn"), id = newId().replace(/[-_]/g, "").slice(0, 11), p = { i: id, t: "jp" }; if (n) p.n = n;
       const kk = [...document.querySelectorAll(".jk:checked")].map((x) => +x.value); st.jp = { n, d: g("jd"), r: g("jr"), h: g("jh"), k: [] };
       if (st.jp.d) p.d = st.jp.d; if (st.jp.r) p.r = st.jp.r; if (st.jp.h) p.h = st.jp.h;
       const b = btoa(unescape(encodeURIComponent(JSON.stringify(p)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
