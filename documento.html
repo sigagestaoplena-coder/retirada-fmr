@@ -59,7 +59,7 @@ function sigpad(c, sw, onchange) {
   clear(); return { clear, data: () => c.toDataURL("image/png"), has: () => has };
 }
 function parse() {
-  try { const h = location.hash.slice(1).replace(/-/g, "+").replace(/_/g, "/"); const d = JSON.parse(decodeURIComponent(escape(atob(h)))); return d && /^[A-Za-z0-9]{4,40}$/.test(d.i || "") && d.t === "jp" ? d : null; } catch (e) { return null; }
+  try { const h = location.hash.slice(1).replace(/[^A-Za-z0-9_-]/g, "").replace(/-/g, "+").replace(/_/g, "/"); const d = JSON.parse(decodeURIComponent(escape(atob(h)))); return d && /^[A-Za-z0-9_-]{4,40}$/.test(d.i || "") && d.t === "jp" ? d : null; } catch (e) { return null; }
 }
 function msg(t, s) { A.innerHTML = `<div class="card"><h2>${esc(t)}</h2><p>${esc(s)}</p></div>`; }
 const d0 = parse();
