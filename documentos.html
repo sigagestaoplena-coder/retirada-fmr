@@ -114,16 +114,23 @@ function signResp(r, ov) {
   };
 }
 function login() { A.innerHTML = '<div class="card"><h2>Documentos para assinatura</h2><p>Entre com a conta Google da administração.</p><div class="row"><button class="pri" id="in">Entrar com Google</button></div><div class="err" id="e"></div></div>'; document.querySelector("#in").onclick = () => signInWithPopup(auth, new GoogleAuthProvider()).catch((e) => { document.querySelector("#e").textContent = "Não foi possível entrar."; }); }
+let GJ = { n: "", d: "", r: "", h: "", k: [] };
 function draw(err) {
   A.innerHTML = `<div class="card"><div class="row" style="align-items:center"><h2>Documentos para assinatura</h2><button id="out">Sair (${esc(user.email)})</button></div>
   <p class="note">Gere um link, envie ao colaborador (WhatsApp, por exemplo) e acompanhe abaixo. Cada link serve para um documento. Quando ele assinar, o documento aparece na lista e fica pronto para gerar o PDF. <a href="admin.html">Assinaturas de retirada →</a></p>
-  <div class="row" style="align-items:flex-end;gap:10px"><label style="flex:1;min-width:200px">Documento<select class="txt" id="g-t"><option value="jp">${esc(TPL.jp.nome)}</option></select></label><label style="flex:2;min-width:220px">Nome do colaborador (opcional, já vem preenchido)<input class="txt" id="g-n" type="text"></label><button class="pri" id="g-b">Gerar link</button></div>
+  <div class="row" style="align-items:flex-end;gap:10px"><label style="flex:1;min-width:200px">Documento<select class="txt" id="g-t"><option value="jp">${esc(TPL.jp.nome)}</option></select></label><label style="flex:2;min-width:220px">Nome do colaborador (opcional, já vem preenchido)<input class="txt" id="g-n" type="text" value="${esc(GJ.n)}"></label></div>
+  <div class="row" style="align-items:flex-end;gap:10px;margin-top:8px"><label style="flex:1;min-width:160px">Data da ocorrência (opcional)<input class="txt" id="g-d" type="date" value="${esc(GJ.d)}"></label><label style="flex:2;min-width:220px">O que consta no ponto (opcional)<input class="txt" id="g-r" type="text" placeholder="Ex.: entrada 08h00 e saída para almoço 12h00" value="${esc(GJ.r)}"></label></div>
+  <div class="row" style="align-items:flex-end;gap:10px;margin-top:8px"><label style="flex:1;min-width:220px">O que falta ou precisa ser alterado (opcional)<input class="txt" id="g-h" type="text" placeholder="Ex.: retorno do almoço e saída às 17h" value="${esc(GJ.h)}"></label></div>
+  <fieldset style="margin-top:8px"><legend>Tipo de ocorrência (opcional)</legend>${TPL.jp.tipos.map((t, i) => `<label class="chk"><input type="checkbox" class="g-k" value="${i}"${GJ.k.indexOf(i) >= 0 ? " checked" : ""}> ${esc(t)}</label>`).join("")}</fieldset>
+  <div class="row" style="margin-top:8px"><span class="note">O que você preencher já vem no formulário do colaborador; ele só confere, justifica e assina.</span><button class="pri" id="g-b">Gerar link</button></div>
   <div id="g-r"></div>${err ? `<div class="err">${esc(err)}</div>` : ""}</div>
   <div class="wrapt"><table><thead><tr><th>Assinado em</th><th>Documento</th><th>Colaborador</th><th>Data da ocorrência</th><th>Situação</th><th></th></tr></thead><tbody>${rows.length ? rows.map((r) => `<tr><td>${esc(fdt(r.ts))}</td><td>${esc((TPL[r.tpl] || {}).nome || r.tpl)}</td><td>${esc(r.nome)}</td><td>${esc(br((r.dados || {}).data))}</td><td>${r.sigResp ? "Completo" : "Falta assinatura do responsável"}</td><td style="white-space:nowrap"><button data-o="${esc(r.id)}">Abrir / PDF</button> <button data-del="${esc(r.id)}">Excluir</button></td></tr>`).join("") : '<tr><td colspan="6" style="color:var(--muted);padding:18px">Nenhum documento assinado ainda.</td></tr>'}</tbody></table></div>`;
   document.querySelector("#out").onclick = () => signOut(auth);
   document.querySelector("#g-b").onclick = () => {
     const id = Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-5), n = document.querySelector("#g-n").value.trim();
     const p = { i: id, t: document.querySelector("#g-t").value }; if (n) p.n = n;
+    const gv = (k) => document.querySelector("#" + k).value.trim(), kk = [...document.querySelectorAll(".g-k:checked")].map((x) => +x.value);
+    GJ = { n, d: gv("g-d"), r: gv("g-r"), h: gv("g-h"), k: kk }; if (GJ.d) p.d = GJ.d; if (GJ.r) p.r = GJ.r; if (GJ.h) p.h = GJ.h; if (kk.length) p.k = kk;
     const b = btoa(unescape(encodeURIComponent(JSON.stringify(p)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
     lastUrl = new URL("documento.html", location.href).href + "#" + b; showUrl(); };
   if (lastUrl) showUrl();
