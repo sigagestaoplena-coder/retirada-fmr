@@ -80,23 +80,19 @@ function form() {
   <label>Matrícula (se tiver)<input class="txt" id="mt" type="text"></label>
   <label>Data da ocorrência<input class="txt" id="dt" type="date" value="${dt0}"></label>
   <label>Horário a incluir<input class="txt" id="hr" type="text" value="" placeholder="Ex.: volta do almoço às 13h00 e saída às 18h00"></label>
-  <fieldset><legend>Tipo de ocorrência</legend>${TIPOS.map((t, i) => `<label class="chk"><input type="checkbox" class="tp" value="${i}"${k0.indexOf(i) >= 0 ? " checked" : ""}> ${esc(t)}</label>`).join("")}<label class="chk"><input type="checkbox" id="ou"> Outro:</label><input class="txt" id="outx" type="text" placeholder="Descreva" hidden></fieldset>
   <label>Justificativa: explique o que aconteceu<textarea class="txt" id="ju" placeholder="Ex.: Meu celular descarregou na hora de bater o ponto…"></textarea></label>
   <fieldset><legend>Documentação comprobatória</legend>${DOCS.map((t, i) => `<label class="chk"><input type="radio" name="dc" class="dc" value="${i}"${i === 2 ? " checked" : ""}> ${esc(t)}</label>`).join("")}</fieldset>
   <p class="decl">Declaro que as informações acima são verdadeiras.</p>
   <div><div class="note" style="margin-bottom:4px">Assine no quadro abaixo</div><div class="sigwrap" id="sw"><canvas id="sig" width="640" height="240"></canvas><span class="hint">Assine aqui com o dedo ou o mouse</span></div></div>
   <div class="err" id="e"></div><div class="row"><button id="clr" type="button">Limpar assinatura</button><button class="pri" id="ok">Enviar documento</button></div></div>`;
   const pad = sigpad($("#sig"), $("#sw"), () => {});
-  $("#ou").onchange = () => { $("#outx").hidden = !$("#ou").checked; };
   $("#clr").onclick = pad.clear;
   $("#ok").onclick = async () => {
     const e = $("#e"); e.textContent = "";
-    const nome = $("#nm").value.trim(), tipos = [...document.querySelectorAll(".tp:checked")].map((x) => TIPOS[+x.value]), outro = $("#ou").checked ? $("#outx").value.trim() : "";
-    if ($("#ou").checked && !outro) return (e.textContent = "Descreva o tipo “Outro”.");
+    const nome = $("#nm").value.trim(), tipos = [], outro = "";
     if (!nome) return (e.textContent = "Informe o nome completo.");
     if (!$("#dt").value) return (e.textContent = "Informe a data da ocorrência.");
     if (!$("#hr").value.trim()) return (e.textContent = "Informe o horário.");
-    if (!tipos.length && !outro) return (e.textContent = "Marque o tipo de ocorrência.");
     if ($("#ju").value.trim().length < 15) return (e.textContent = "Escreva a justificativa com um pouco mais de detalhe.");
     if (!pad.has()) return (e.textContent = "Assine no quadro.");
     const dc = DOCS[+(document.querySelector(".dc:checked") || { value: 2 }).value];

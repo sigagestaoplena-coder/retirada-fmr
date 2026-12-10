@@ -90,7 +90,7 @@ function sheet(r) {
   <div class="sh-t">JUSTIFICATIVA DE PONTO</div>
   <div class="sh-s">1. IDENTIFICAÇÃO DO COLABORADOR</div><table class="sh-tb"><tr><td class="k">Nome completo:</td><td>${esc(r.nome)}</td></tr><tr><td class="k">Cargo / Função:</td><td>${esc(d.cargo)}</td></tr><tr><td class="k">Departamento / Setor:</td><td>${esc(d.setor)}</td></tr><tr><td class="k">Matrícula:</td><td>${esc(d.matricula)}</td></tr></table>
   <div class="sh-s">2. DADOS DA OCORRÊNCIA</div>${ptoBox}<table class="sh-tb"><tr><td class="k">Data da ocorrência:</td><td>${esc(br(d.data))}</td><td class="k" style="width:14%">Horário:</td><td>${esc(hrTxt)}</td></tr></table>
-  <div style="margin:8px 0 4px;font-weight:700">Tipo de ocorrência:</div><div class="sh-g">${cells.slice(0, 3).map((c) => `<div>${c}</div>`).join("")}</div><div class="sh-g" style="border-top:0">${cells.slice(3).map((c) => `<div>${c}</div>`).join("")}</div>
+  ${(sel.length || d.outro) ? `<div style="margin:8px 0 4px;font-weight:700">Tipo de ocorrência:</div><div class="sh-g">${cells.slice(0, 3).map((c) => `<div>${c}</div>`).join("")}</div><div class="sh-g" style="border-top:0">${cells.slice(3).map((c) => `<div>${c}</div>`).join("")}</div>` : ""}
   <div class="sh-s">3. JUSTIFICATIVA / DESCRIÇÃO</div><div class="sh-j">${esc(d.just)}</div>
   <div class="sh-s">4. DOCUMENTAÇÃO COMPROBATÓRIA</div><div class="sh-g">${dg.map((c) => `<div>${c}</div>`).join("")}</div>
   <div class="sh-s">5. ASSINATURAS</div><div class="sh-sg">${sig(r.sig, r.nome, "Colaborador", r.ts)}${sig(r.sigResp, r.resp || "", "Responsável / Gestor (FMR Soluções Ltda)", r.tsResp)}</div>
