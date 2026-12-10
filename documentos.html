@@ -80,13 +80,16 @@ function sheet(r) {
   const d = r.dados || {}, tp = TPL.jp.tipos, sel = d.tipos || [];
   const box = (on, t) => (on ? "☒ " : "☐ ") + esc(t);
   const out = d.outro ? "☒ Outro: " + esc(d.outro) : "☐ Outro: ________________";
+  let cons = d.consta || "", falt = d.falta || "", hrTxt = d.horario || "";
+  if (!cons && !falt && /^Consta:/.test(hrTxt)) { const m = hrTxt.match(/^Consta:\s*(.*?)(?:\.\s*Falta:\s*(.*))?$/); if (m) { cons = m[1] || ""; falt = m[2] || ""; hrTxt = ""; } }
+  const ptoBox = (cons || falt) ? `<table class="sh-tb" style="margin-bottom:6px">${cons ? `<tr><td class="k">Consta no ponto:</td><td>${esc(cons)}</td></tr>` : ""}${falt ? `<tr><td class="k">Falta / precisa alterar:</td><td>${esc(falt)}</td></tr>` : ""}</table>` : "";
   const cells = tp.map((t) => box(sel.indexOf(t) >= 0, t)).concat([out]);
   const dg = TPL.jp.docs.map((t) => box(d.docum === t, t));
   const sig = (img, nome, sub, ts) => `<div><div class="im">${okImg(img) ? `<img alt="" src="${img}">` : ""}</div><div class="ln">${esc(nome || "")}</div><small>${esc(sub)}</small>${ts ? `<small>Assinado em ${esc(fdt(ts))}</small>` : ""}</div>`;
   return `<div class="sheet"><div class="sh-h"><div class="l"><img alt="" src="${LOGO}"></div><div class="r"><b>FMR SOLUÇÕES</b><span>Tecnologia a Seu Favor</span><span>CNPJ: 58.640.465/0001-97</span></div></div>
   <div class="sh-t">JUSTIFICATIVA DE PONTO</div>
   <div class="sh-s">1. IDENTIFICAÇÃO DO COLABORADOR</div><table class="sh-tb"><tr><td class="k">Nome completo:</td><td>${esc(r.nome)}</td></tr><tr><td class="k">Cargo / Função:</td><td>${esc(d.cargo)}</td></tr><tr><td class="k">Departamento / Setor:</td><td>${esc(d.setor)}</td></tr><tr><td class="k">Matrícula:</td><td>${esc(d.matricula)}</td></tr></table>
-  <div class="sh-s">2. DADOS DA OCORRÊNCIA</div><table class="sh-tb"><tr><td class="k">Data da ocorrência:</td><td>${esc(br(d.data))}</td><td class="k" style="width:14%">Horário:</td><td>${esc(d.horario)}</td></tr></table>
+  <div class="sh-s">2. DADOS DA OCORRÊNCIA</div>${ptoBox}<table class="sh-tb"><tr><td class="k">Data da ocorrência:</td><td>${esc(br(d.data))}</td><td class="k" style="width:14%">Horário:</td><td>${esc(hrTxt)}</td></tr></table>
   <div style="margin:8px 0 4px;font-weight:700">Tipo de ocorrência:</div><div class="sh-g">${cells.slice(0, 3).map((c) => `<div>${c}</div>`).join("")}</div><div class="sh-g" style="border-top:0">${cells.slice(3).map((c) => `<div>${c}</div>`).join("")}</div>
   <div class="sh-s">3. JUSTIFICATIVA / DESCRIÇÃO</div><div class="sh-j">${esc(d.just)}</div>
   <div class="sh-s">4. DOCUMENTAÇÃO COMPROBATÓRIA</div><div class="sh-g">${dg.map((c) => `<div>${c}</div>`).join("")}</div>

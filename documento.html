@@ -79,7 +79,7 @@ function form() {
   <label>Setor<input class="txt" id="st" type="text"></label>
   <label>Matrícula (se tiver)<input class="txt" id="mt" type="text"></label>
   <label>Data da ocorrência<input class="txt" id="dt" type="date" value="${dt0}"></label>
-  <label>Horário (o que faltou registrar)<input class="txt" id="hr" type="text" value="${esc(hr0)}" placeholder="Ex.: saída às 18h00 / almoço das 12h às 13h"></label>
+  <label>Horário a incluir<input class="txt" id="hr" type="text" value="" placeholder="Ex.: volta do almoço às 13h00 e saída às 18h00"></label>
   <fieldset><legend>Tipo de ocorrência</legend>${TIPOS.map((t, i) => `<label class="chk"><input type="checkbox" class="tp" value="${i}"${k0.indexOf(i) >= 0 ? " checked" : ""}> ${esc(t)}</label>`).join("")}<label class="chk"><input type="checkbox" id="ou"> Outro:</label><input class="txt" id="outx" type="text" placeholder="Descreva" hidden></fieldset>
   <label>Justificativa: explique o que aconteceu<textarea class="txt" id="ju" placeholder="Ex.: Meu celular descarregou na hora de bater o ponto…"></textarea></label>
   <fieldset><legend>Documentação comprobatória</legend>${DOCS.map((t, i) => `<label class="chk"><input type="radio" name="dc" class="dc" value="${i}"${i === 2 ? " checked" : ""}> ${esc(t)}</label>`).join("")}</fieldset>
@@ -100,7 +100,7 @@ function form() {
     if ($("#ju").value.trim().length < 15) return (e.textContent = "Escreva a justificativa com um pouco mais de detalhe.");
     if (!pad.has()) return (e.textContent = "Assine no quadro.");
     const dc = DOCS[+(document.querySelector(".dc:checked") || { value: 2 }).value];
-    const rec = { tpl: "jp", nome, ts: Date.now(), sig: pad.data(), dados: { cargo: $("#cg").value.trim(), setor: $("#st").value.trim(), matricula: $("#mt").value.trim(), data: $("#dt").value, horario: $("#hr").value.trim(), tipos, outro, just: $("#ju").value.trim(), docum: dc } };
+    const rec = { tpl: "jp", nome, ts: Date.now(), sig: pad.data(), dados: { cargo: $("#cg").value.trim(), setor: $("#st").value.trim(), matricula: $("#mt").value.trim(), data: $("#dt").value, horario: $("#hr").value.trim(), consta: d0.r || "", falta: d0.h || "", tipos, outro, just: $("#ju").value.trim(), docum: dc } };
     $("#ok").disabled = true; $("#ok").textContent = "Enviando…";
     try { await setDoc(doc(db, "documentos", d0.i), rec); try { localStorage.setItem(jaKey, "1"); } catch (x) {} msg("Documento enviado", "Tudo certo, " + nome.split(" ")[0] + "! A administração já recebeu sua justificativa assinada."); }
     catch (er) { if (er && er.code === "permission-denied") msg("Documento já enviado", "Este link já foi usado. Se precisar enviar outro, peça um novo link."); else { $("#ok").disabled = false; $("#ok").textContent = "Enviar documento"; e.textContent = "Não foi possível enviar. Verifique a internet e tente de novo."; } }
