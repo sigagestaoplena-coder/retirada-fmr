@@ -69,13 +69,13 @@ else if (prev) { done(prev); }
 else {
   A.innerHTML = `<div class="card"><h2>${K === "d" ? "Devolução de material" : K === "r" ? "Devolução de ferramenta" : cau ? "Cautela de ferramenta" : "Retirada de material"}${d.it.length > 1 ? "s" : ""}</h2>${kv(d)}<p class="decl">${K === "d" ? "Declaro que devolvi ao estoque da FMR Soluções o que consta na lista acima, nas quantidades informadas." : K === "r" ? "Declaro que devolvi à FMR Soluções o que consta na lista acima, nas quantidades informadas." : cau ? "Declaro que recebi da FMR Soluções, em cautela, o que consta na lista acima, nas quantidades informadas, e me comprometo a zelar e a devolver quando solicitado." : "Declaro que retirei do estoque da FMR Soluções o que consta na lista acima, nas quantidades informadas."}</p>
   <label>Seu nome completo<input class="txt" id="n" type="text" autocomplete="name" value="${esc(d.p || "")}"></label>${est ? '<label>Estado do que está sendo ${dev ? "devolvido" : "recebido"}<select class="txt" id="st"><option>Em bom estado</option><option>Danificado</option></select></label>' : ""}
-  <div class="foto"><div class="note" style="margin-bottom:4px">${est ? "Foto obrigatória: mostre o material" : "Foto obrigatória: mostre o material"}</div><label class="btnl" for="ph" id="phl">Tirar ou escolher foto</label><input id="ph" type="file" accept="image/*" hidden><div style="margin-top:8px"><img id="pv" class="pv" alt="Foto do material"></div></div>
+  <div class="foto"><div class="note" style="margin-bottom:4px">Foto do material (opcional)</div><label class="btnl" for="ph" id="phl">Tirar ou escolher foto</label><input id="ph" type="file" accept="image/*" hidden><div style="margin-top:8px"><img id="pv" class="pv" alt="Foto do material"></div></div>
   <div><div class="note" style="margin-bottom:4px">Assine no quadro abaixo</div><div class="sigwrap" id="sw"><canvas id="sig" width="640" height="240"></canvas><span class="hint">Assine aqui com o dedo ou o mouse</span></div></div>
   <div class="err" id="e"></div><div class="row"><button id="clr" type="button">Limpar</button><button class="pri" id="ok" type="button" disabled>${dev ? "Confirmar devolução" : cau ? "Confirmar recebimento" : "Confirmar retirada"}</button></div></div>`;
   const c = $("#sig"), ctx = c.getContext("2d"), ok = $("#ok"), nm = $("#n"), sw = $("#sw");
   let drawing = false, has = false, last = null;
   let foto = "";
-  const upd = () => { ok.disabled = !(has && nm.value.trim() && foto); sw.classList.toggle("has", has); };
+  const upd = () => { ok.disabled = !(has && nm.value.trim()); sw.classList.toggle("has", has); };
   const clear = () => { ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, c.width, c.height); ctx.strokeStyle = "#111"; ctx.lineWidth = 3.2; ctx.lineCap = "round"; ctx.lineJoin = "round"; has = false; upd(); };
   const pt = (e) => { const b = c.getBoundingClientRect(); return { x: (e.clientX - b.left) * c.width / b.width, y: (e.clientY - b.top) * c.height / b.height }; };
   c.addEventListener("pointerdown", (e) => { e.preventDefault(); try { c.setPointerCapture(e.pointerId); } catch (x) {} drawing = true; last = pt(e); ctx.beginPath(); ctx.moveTo(last.x, last.y); ctx.lineTo(last.x + 0.1, last.y); ctx.stroke(); has = true; upd(); });
@@ -108,7 +108,6 @@ else {
   });
   ok.onclick = async () => {
     const nome = nm.value.trim(); if (!nome || !has) return;
-    if (!foto) { $("#e").textContent = "Tire a foto do material para confirmar."; return; }
     ok.disabled = true; ok.textContent = "Enviando…"; $("#e").textContent = "";
     const rec = { rid: d.i, item: d.it.length > 1 ? d.it.map((x) => x.c).filter(Boolean).join(", ").slice(0, 200) : String(d.it[0].c || ""), nome, qtd: d.it.length > 1 ? d.it.length : Number(d.it[0].q), un: d.it.length > 1 ? "itens" : String(d.it[0].u || ""), colab: String(d.p || ""), cliente: String(d.l || ""), tarefa: String(d.t || ""), sig: c.toDataURL("image/png"), ts: Date.now() };
     if (est) { rec.tipo = K === "d" ? "devolucao" : K === "r" ? "retorno" : "cautela"; rec.estado = $("#st").value; }
